@@ -128,7 +128,12 @@ def _start_scheduler(app):
             send_daily_digest()
 
     scheduler = BackgroundScheduler()
-    scheduler.add_job(run_ingest, "interval", minutes=30, id="ingest")
+    # Also run at boot: a free-tier instance sleeps when idle, so it may never
+    # stay up long enough to reach the first 30-minute interval.
+    scheduler.add_job(
+        run_ingest, "interval", minutes=30, id="ingest",
+        next_run_time=datetime.now(timezone.utc),
+    )
     scheduler.add_job(
         run_edgar_refresh, "interval", hours=24, id="edgar_refresh",
         next_run_time=datetime.now(timezone.utc),

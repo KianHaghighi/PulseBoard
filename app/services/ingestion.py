@@ -4,6 +4,7 @@ import feedparser
 import requests
 from datetime import datetime, timezone
 from flask import current_app
+from sqlalchemy.exc import SQLAlchemyError
 from ..models.models import Article
 from ..extensions import db
 from .summarizer import tag_category
@@ -30,6 +31,24 @@ def _parse_date(entry) -> datetime | None:
     return None
 
 
+def _save_article(article: Article) -> bool:
+    """Tag and save one article. Each is committed on its own, so a failure or
+    a restart partway through a run keeps the articles already saved."""
+    try:
+        article.category = tag_category(article)
+    except Exception as e:
+        # Tagging is optional: an AI outage shouldn't leave the feed empty.
+        current_app.logger.warning("Could not categorize article: %s", type(e).__name__)
+    try:
+        db.session.add(article)
+        db.session.commit()
+        return True
+    except SQLAlchemyError as e:
+        db.session.rollback()
+        current_app.logger.warning("Could not save article: %s", type(e).__name__)
+        return False
+
+
 def ingest_rss():
     added = 0
     for feed_url in RSS_FEEDS:
@@ -49,10 +68,7 @@ def ingest_rss():
                 published_at=_parse_date(entry),
                 content_snippet=_strip_html(entry.get("summary", "") or "")[:1000],
             )
-            article.category = tag_category(article)
-            db.session.add(article)
-            added += 1
-    db.session.commit()
+            added += _save_article(article)
     return added
 
 
@@ -90,8 +106,5 @@ def ingest_newsapi(query="startup funding AI"):
             published_at=published,
             content_snippet=_strip_html(item.get("description") or "")[:1000],
         )
-        article.category = tag_category(article)
-        db.session.add(article)
-        added += 1
-    db.session.commit()
+        added += _save_article(article)
     return added
