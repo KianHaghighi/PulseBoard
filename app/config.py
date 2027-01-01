@@ -9,9 +9,8 @@ class Config:
     SQLALCHEMY_DATABASE_URI = os.environ.get("DATABASE_URL", "postgresql://localhost/pulseboard")
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
-    # Session configuration
-    SESSION_TYPE = "filesystem"
-    SESSION_PERMANENT = False
+    # Sessions live in Flask's signed cookie, so logins survive restarts. This
+    # needs a stable SECRET_KEY, and sessions must not hold anything private.
     SESSION_COOKIE_SECURE = os.environ.get("RENDER") is not None
     SESSION_COOKIE_SAMESITE = "Lax"
 

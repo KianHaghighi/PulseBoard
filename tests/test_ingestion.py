@@ -3,7 +3,7 @@ from unittest.mock import patch
 
 from feedparser import FeedParserDict
 
-from app import _start_scheduler, create_app
+from app import create_app, start_scheduler
 from app.extensions import db
 from app.config import Config
 from app.models.models import Article
@@ -83,7 +83,7 @@ class IngestionTestCase(unittest.TestCase):
 
     def test_scheduler_ingests_at_boot(self):
         with patch("apscheduler.schedulers.background.BackgroundScheduler") as scheduler:
-            _start_scheduler(self.app)
+            start_scheduler(self.app)
         jobs = {c.kwargs["id"]: c.kwargs for c in scheduler.return_value.add_job.call_args_list}
         self.assertIsNotNone(jobs["ingest"].get("next_run_time"))
 

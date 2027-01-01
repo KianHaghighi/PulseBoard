@@ -35,7 +35,7 @@
 - [x] NewsAPI ingestion (`app/services/ingestion.py`)
 - [x] `.env.example` and `.gitignore`
 - [x] Wire `init_oauth()` into app factory (`app/__init__.py`)
-- [x] Add APScheduler — `_start_scheduler()` runs ingestion every 30 min (`app/__init__.py`)
+- [x] Add APScheduler — `start_scheduler()` runs ingestion every 30 min (`app/__init__.py`)
 - [x] Populate `requirements.txt` with all deps
 
 ### Week 3–4: Feed UI, Filtering, Search, Like/Dislike

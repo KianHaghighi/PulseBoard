@@ -1,6 +1,5 @@
 from datetime import datetime, timezone
 from flask import Flask, redirect, request
-from flask_session import Session
 from .extensions import db, login_manager
 from .config import Config
 
@@ -8,9 +7,6 @@ from .config import Config
 def create_app(config=Config):
     app = Flask(__name__)
     app.config.from_object(config)
-
-    # Initialize session
-    Session(app)
 
     @app.before_request
     def _normalize_host_to_localhost():
@@ -58,9 +54,6 @@ def create_app(config=Config):
         seed_demo_valuation()
         seed_managers()
 
-    if not app.config.get("TESTING"):
-        _start_scheduler(app)
-
     return app
 
 
@@ -98,7 +91,8 @@ def _patch_source_citation_columns():
         _add_column_if_missing(conn, "institutional_holdings", "accession_number", "VARCHAR(20)")
 
 
-def _start_scheduler(app):
+def start_scheduler(app):
+    """Call once per serving process, after any fork (see gunicorn.conf.py)."""
     from apscheduler.schedulers.background import BackgroundScheduler
     from .services.ingestion import ingest_rss, ingest_newsapi
 

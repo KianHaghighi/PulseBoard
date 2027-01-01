@@ -6,6 +6,7 @@ from app.config import Config
 
 class TestConfig(Config):
     TESTING = True
+    SECRET_KEY = "test-secret"
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     AUTH0_DOMAIN = "test.auth0.com"
     AUTH0_CLIENT_ID = "test-client-id"
