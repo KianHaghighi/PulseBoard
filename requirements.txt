@@ -1,5 +1,6 @@
 flask==3.1.0
 flask-sqlalchemy==3.1.1
+sqlalchemy==2.0.49
 flask-login==0.6.3
 authlib==1.3.2
 psycopg2-binary==2.9.9
