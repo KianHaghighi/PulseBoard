@@ -90,7 +90,7 @@ app/
 │   └── vc.py            # /vc/ — firm browser + AI thesis matcher
 ├── services/
 │   ├── ingestion.py     # ingest_rss(), ingest_newsapi()
-│   ├── summarizer.py    # summarize_article(), tag_category() via Claude
+│   ├── summarizer.py    # summarize_article() via Claude, tag_category() by keyword
 │   ├── digest.py        # send_daily_digest() via SendGrid
 │   ├── edgar.py         # SEC EDGAR financials
 │   ├── jobs.py          # ATS job posting counts

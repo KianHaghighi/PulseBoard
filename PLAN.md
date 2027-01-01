@@ -44,7 +44,7 @@
 - [x] Like/dislike endpoint with toggle logic (`/like/<id>`)
 - [x] Save-to-collection endpoint (`/save/<id>`)
 - [x] Base template + feed template (`app/templates/`)
-- [x] Article category auto-tagging via Claude Haiku (`tag_category()` in `app/services/summarizer.py`) — called during both RSS and NewsAPI ingestion; categories: AI & ML, Funding, Startups, Enterprise, Crypto & Web3, Policy, Science, Other
+- [x] Article category auto-tagging via keyword rules (`tag_category()` in `app/services/summarizer.py`) — called during both RSS and NewsAPI ingestion; categories: AI & ML, Funding, Startups, Enterprise, Crypto & Web3, Policy, Science, Other
 - [x] Keyword-based "For You" feed sort — filters articles by `current_user.keywords` (`app/routes/feed.py`)
 - [x] Guest access — feed browsable without login; like/save/summarize require auth
 
@@ -144,7 +144,7 @@ new_proj/
 │   │   └── vc.py                 # /vc/, /vc/<id>, /vc/thesis
 │   ├── services/
 │   │   ├── ingestion.py          # ingest_rss(), ingest_newsapi() — both call tag_category()
-│   │   ├── summarizer.py         # summarize_article() + tag_category() via Claude Haiku
+│   │   ├── summarizer.py         # summarize_article() via Claude Haiku, tag_category() by keyword
 │   │   ├── digest.py             # send_daily_digest() via SendGrid
 │   │   ├── edgar.py              # seed_companies(), refresh_all() via SEC EDGAR
 │   │   ├── jobs.py               # get_latest_count(), get_mom_change(), refresh_all_jobs()

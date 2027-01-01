@@ -34,11 +34,7 @@ def _parse_date(entry) -> datetime | None:
 def _save_article(article: Article) -> bool:
     """Tag and save one article. Each is committed on its own, so a failure or
     a restart partway through a run keeps the articles already saved."""
-    try:
-        article.category = tag_category(article)
-    except Exception as e:
-        # Tagging is optional: an AI outage shouldn't leave the feed empty.
-        current_app.logger.warning("Could not categorize article: %s", type(e).__name__)
+    article.category = tag_category(article)
     try:
         db.session.add(article)
         db.session.commit()
@@ -49,7 +45,15 @@ def _save_article(article: Article) -> bool:
         return False
 
 
+def _tag_untagged():
+    """Tag articles saved without a category by earlier versions."""
+    for article in Article.query.filter(Article.category.is_(None)):
+        article.category = tag_category(article)
+    db.session.commit()
+
+
 def ingest_rss():
+    _tag_untagged()
     added = 0
     for feed_url in RSS_FEEDS:
         feed = feedparser.parse(feed_url)

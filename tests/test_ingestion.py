@@ -8,6 +8,7 @@ from app.extensions import db
 from app.config import Config
 from app.models.models import Article
 from app.services.ingestion import ingest_rss
+from app.services.summarizer import tag_category
 
 
 class TestConfig(Config):
@@ -36,10 +37,9 @@ class IngestionTestCase(unittest.TestCase):
                 published_parsed=(2024, 1, 15, 12, 0, 0, 0, 0, 0),
             )],
         )
-        for target, value in (("feedparser.parse", feed), ("tag_category", "Funding")):
-            patcher = patch(f"app.services.ingestion.{target}", return_value=value)
-            patcher.start()
-            self.addCleanup(patcher.stop)
+        patcher = patch("app.services.ingestion.feedparser.parse", return_value=feed)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def tearDown(self):
         db.session.remove()
@@ -54,10 +54,32 @@ class IngestionTestCase(unittest.TestCase):
         ingest_rss()
         self.assertEqual(ingest_rss(), 0)
 
-    def test_ingest_rss_keeps_articles_when_tagging_fails(self):
-        with patch("app.services.ingestion.tag_category", side_effect=RuntimeError("AI down")):
-            self.assertEqual(ingest_rss(), 1)
-        self.assertIsNone(Article.query.one().category)
+    def test_ingest_rss_tags_without_calling_ai(self):
+        with patch("app.services.summarizer.anthropic.Anthropic") as client:
+            ingest_rss()
+        client.assert_not_called()
+        self.assertEqual(Article.query.one().category, "Funding")
+
+    def test_ingest_rss_tags_previously_untagged_articles(self):
+        ingest_rss()
+        Article.query.one().category = None
+        db.session.commit()
+        ingest_rss()
+        self.assertEqual(Article.query.one().category, "Funding")
+
+    def test_tag_category(self):
+        for title, snippet, expected in (
+            ("OpenAI ships a new model", "", "AI & ML"),
+            ("AI startup raises $35m Series B", "", "Funding"),
+            ("Alumni raise $6m for payments startup", "", "Funding"),
+            ("Elon Musk loses lawsuit against OpenAI", "", "Policy"),
+            ("Get in front of buyers before space runs out", "", "Other"),
+            ("He said it again", "", "Other"),  # "ai" inside a word is not AI
+            ("A quiet launch", "The bitcoin exchange said", "Crypto & Web3"),
+            (None, None, "Other"),
+        ):
+            with self.subTest(title=title):
+                self.assertEqual(tag_category(Article(title=title, content_snippet=snippet)), expected)
 
     def test_scheduler_ingests_at_boot(self):
         with patch("apscheduler.schedulers.background.BackgroundScheduler") as scheduler:
