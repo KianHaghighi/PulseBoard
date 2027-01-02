@@ -27,9 +27,9 @@ class FeedTestCase(unittest.TestCase):
         db.drop_all()
         self.ctx.pop()
 
-    def test_feed_redirects_unauthenticated(self):
+    def test_feed_allows_guests(self):
         resp = self.client.get("/")
-        self.assertIn(resp.status_code, (302, 401))
+        self.assertEqual(resp.status_code, 200)
 
     def test_like_requires_auth(self):
         resp = self.client.post("/like/1", json={"value": 1})
