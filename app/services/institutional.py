@@ -3,6 +3,7 @@ import requests
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timezone
 from ..extensions import db
+from .edgar import sec_headers
 
 SEC_BASE = "https://data.sec.gov"
 ARCHIVES_BASE = "https://www.sec.gov/Archives/edgar/data"
@@ -25,10 +26,6 @@ SEED_MANAGERS = [
 ]
 
 
-def _headers() -> dict:
-    return {"User-Agent": "PulseBoard kianhaghighics@gmail.com"}
-
-
 def seed_managers():
     from ..models.models import InstitutionalManager
     for m in SEED_MANAGERS:
@@ -46,7 +43,7 @@ def _latest_13f_accession(cik: str) -> dict | None:
     most recent non-amendment 13F-HR filing, or None if unavailable."""
     url = f"{SEC_BASE}/submissions/CIK{cik}.json"
     try:
-        resp = requests.get(url, headers=_headers(), timeout=30)
+        resp = requests.get(url, headers=sec_headers(), timeout=30)
         if not resp.ok:
             return None
         recent = resp.json().get("filings", {}).get("recent", {})
@@ -75,7 +72,7 @@ def _find_infotable_filename(cik_nolead: str, accession_nodash: str, primary_doc
     the filer's filing software (e.g. a numeric name, 'infotable.xml', etc.)."""
     url = f"{ARCHIVES_BASE}/{cik_nolead}/{accession_nodash}/index.json"
     try:
-        resp = requests.get(url, headers=_headers(), timeout=30)
+        resp = requests.get(url, headers=sec_headers(), timeout=30)
         if not resp.ok:
             return None
         items = resp.json().get("directory", {}).get("item", [])
@@ -109,7 +106,7 @@ def _find_infotable_filename(cik_nolead: str, accession_nodash: str, primary_doc
 def _fetch_infotable_xml(cik_nolead: str, accession_nodash: str, filename: str) -> str | None:
     url = f"{ARCHIVES_BASE}/{cik_nolead}/{accession_nodash}/{filename}"
     try:
-        resp = requests.get(url, headers=_headers(), timeout=30)
+        resp = requests.get(url, headers=sec_headers(), timeout=30)
         if resp.ok:
             return resp.text
     except Exception:

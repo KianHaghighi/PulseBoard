@@ -23,6 +23,9 @@ class Config:
     # News ingestion
     NEWS_API_KEY = os.environ.get("NEWS_API_KEY")
 
+    # Contact address sent to SEC EDGAR, which asks automated clients for one
+    SEC_CONTACT_EMAIL = os.environ.get("SEC_CONTACT_EMAIL")
+
     # AI summarization
     ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY")
 

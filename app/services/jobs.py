@@ -65,7 +65,7 @@ ATS_MAPPING: dict[str, tuple[str, str]] = {
 
 
 def _headers() -> dict:
-    return {"User-Agent": "PulseBoard kianhaghighics@gmail.com"}
+    return {"User-Agent": "PulseBoard/1.0"}
 
 
 def fetch_greenhouse_count(slug: str) -> int | None:

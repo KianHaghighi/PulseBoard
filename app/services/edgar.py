@@ -1,6 +1,7 @@
 import time
 import requests
 from datetime import datetime, date, timezone
+from flask import current_app
 from ..extensions import db
 
 EDGAR_BASE = "https://data.sec.gov"
@@ -36,14 +37,16 @@ SEED_COMPANIES = [
 ]
 
 
-def _headers():
-    return {"User-Agent": "PulseBoard kianhaghighics@gmail.com"}
+def sec_headers() -> dict:
+    """The SEC asks automated clients to include a contact address."""
+    contact = current_app.config.get("SEC_CONTACT_EMAIL")
+    return {"User-Agent": f"PulseBoard {contact}" if contact else "PulseBoard/1.0"}
 
 
 def _fetch_facts(cik: str) -> dict | None:
     url = f"{EDGAR_BASE}/api/xbrl/companyfacts/CIK{cik}.json"
     try:
-        resp = requests.get(url, headers=_headers(), timeout=30)
+        resp = requests.get(url, headers=sec_headers(), timeout=30)
         if resp.ok:
             return resp.json()
     except Exception:
@@ -52,11 +55,15 @@ def _fetch_facts(cik: str) -> dict | None:
 
 
 def _extract(gaap: dict, concepts: list, unit: str = "USD") -> list[dict]:
-    for concept in concepts:
-        entries = gaap.get(concept, {}).get("units", {}).get(unit, [])
-        if entries:
-            return sorted(entries, key=lambda x: x.get("end", ""), reverse=True)
-    return []
+    """All entries for a metric, newest first. Companies switch XBRL concepts over
+    time, so the concept with the most recent data wins and the others only fill
+    in periods it lacks. Ties keep the order of `concepts` (both sorts are stable).
+    """
+    series = [gaap.get(c, {}).get("units", {}).get(unit, []) for c in concepts]
+    series = [entries for entries in series if entries]
+    series.sort(key=lambda entries: max(e.get("end", "") for e in entries), reverse=True)
+    merged = [e for entries in series for e in entries]
+    return sorted(merged, key=lambda e: e.get("end", ""), reverse=True)
 
 
 def _flow_entries(entries: list[dict], form: str) -> list[dict]:
